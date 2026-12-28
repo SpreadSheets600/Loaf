@@ -15,9 +15,10 @@ use std::{
 use serde_json::{Value, json};
 use windows::{
     Win32::{
-        Foundation::{HWND, LPARAM, RECT, WPARAM},
+        Foundation::{HWND, LPARAM, POINT, RECT, WPARAM},
         UI::WindowsAndMessaging::{
-            FindWindowW, GetWindowRect, IsIconic, IsWindowVisible, PostMessageW, SW_RESTORE, ShowWindow, WM_CLOSE,
+            FindWindowW, GA_ROOT, GetAncestor, GetWindowRect, IsIconic, IsWindowVisible, PostMessageW,
+            SMTO_ABORTIFHUNG, SW_RESTORE, SendMessageTimeoutW, ShowWindow, WM_CLOSE, WM_NULL, WindowFromPoint,
         },
     },
     core::{HSTRING, PCWSTR},
@@ -33,6 +34,12 @@ fn notepad() -> Option<HWND> {
 
 fn visible(title: &str) -> bool {
     titled(title).is_some_and(|window| unsafe { IsWindowVisible(window) }.as_bool())
+}
+
+/// Whether this window is what someone would see in the middle of the page.
+fn on_top(title: &str) -> bool {
+    let seen = unsafe { GetAncestor(WindowFromPoint(POINT { x: 300, y: 300 }), GA_ROOT) };
+    titled(title) == Some(seen)
 }
 
 fn minimised(window: HWND) -> bool {
@@ -72,6 +79,20 @@ fn until(what: &str, seconds: u64, mut holds: impl FnMut() -> bool) {
     let end = Instant::now() + Duration::from_secs(seconds);
     while !holds() {
         if Instant::now() > end {
+            // TEMPORARY: which thread is stuck.
+            for title in ["Loaf", "Loaf is in the way"] {
+                if let Some(window) = titled(title) {
+                    let mut bounds = RECT::default();
+                    let _ = unsafe { GetWindowRect(window, &mut bounds) };
+                    let answer = unsafe {
+                        SendMessageTimeoutW(window, WM_NULL, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, 3000, None)
+                    };
+                    println!("{title}: {bounds:?}, answers {}", answer.0 != 0);
+                }
+            }
+            let _ = Command::new("C:/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe")
+                .args(["-pv", "-pn", "Loaf.exe", "-c", "~*kn 30; q"])
+                .status();
             picture("failed");
             panic!("Never happened: {what}");
         }
@@ -164,7 +185,7 @@ fn loaf_keeps_someone_at_their_work() {
     second(8);
     assert!(!visible("Loaf is in the way"), "a page that is not blocked stays open");
     edge("video");
-    until("a blocked site is covered", 30, || visible("Loaf is in the way"));
+    until("a blocked site is covered", 30, || visible("Loaf is in the way") && on_top("Loaf is in the way"));
     second(3);
     picture("3-site-covered");
     // A cover that took the focus would have the browser minimised and itself taken away.
