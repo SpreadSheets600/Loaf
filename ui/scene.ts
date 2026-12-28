@@ -300,7 +300,7 @@ function paintCompanion(scene: Pixels, look: Look, mood: Mood, middle: number, f
     for (let index = 0; index < 3; index++) {
       const time = (frame * 0.7 + index * 16) % 48;
       const size = time < 16 ? ["zz", "zz"] : time < 32 ? ["zzz", ".z.", "zzz"] : ["zzzz", "..z.", ".z..", "zzzz"];
-      if (time < 44) scene.rows(left + 24 + Math.round(time * 0.35 + Math.sin(time / 5) * 2), floor - 26 - Math.round(time * 0.6), size, { z: hex("#ffffff") });
+      if (time < 44) scene.rows(left + 33 + Math.round(time * 0.35 + Math.sin(time / 5) * 2), floor - 30 - Math.round(time * 0.6), size, { z: hex("#ffffff") });
     }
   }
 }
