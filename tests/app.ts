@@ -146,6 +146,7 @@ await Bun.sleep(second);
 await picture("1-first-start");
 
 await home.click("#tab-blocked");
+await until("the drawer opens", () => home.run<boolean>(`!!document.querySelector('[data-key="add-app"]')`));
 await home.run(`(() => {
   const input = document.querySelector('[data-key="add-app"]');
   input.value = "Notepad";
