@@ -254,7 +254,7 @@ fn card(app: &App, ui: &mut Ui, loaf: &Loaf, item: &Item) -> bool {
     let size = item.sprite.size();
     let scale = (90.0 / size.x).min(64.0 / size.y).min(2.0);
     let picture = Rect::from_center_size(rect.center_top() + vec2(0.0, 42.0), size * scale);
-    app.art.fit(painter, item.sprite, picture, false);
+    app.art.fit(painter, item.sprite, picture);
     let centre = egui::Align2::CENTER_CENTER;
     painter.text(rect.center_bottom() - vec2(0.0, 32.0), centre, item.name, theme::text(13.0), INK);
     painter.text(
@@ -430,7 +430,7 @@ fn cozy(ui: &mut Ui, loaf: &mut Loaf) {
     changed |=
         ui.checkbox(&mut settings.sounds, "Play a tune when a round starts or ends, and when you stray").changed();
     heading(ui, "Art");
-    quiet(ui, "Oreo by Aichan_owo. The other cats, the furniture and the buttons by ToffeeCraft.");
+    quiet(ui, "The cats, the furniture and the buttons by ToffeeCraft.");
     if changed {
         loaf.change(settings);
     }

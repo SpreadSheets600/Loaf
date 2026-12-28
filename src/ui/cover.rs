@@ -27,9 +27,9 @@ pub fn show(app: &App, ui: &mut Ui, loaf: &Loaf, name: &str) {
         ui.add_space(16.0);
         if let Some(cat) = game::equipped(&loaf.store.data, Slot::Cat) {
             let sprite = art::cat(cat.id, Act::Cross, app.frame());
-            let size = sprite.size() * 4.0 * art::cat_scale(cat.id);
+            let size = sprite.size() * 4.0 * art::CAT_SCALE;
             let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-            app.art.fit(ui.painter(), sprite, rect, false);
+            app.art.fit(ui.painter(), sprite, rect);
         }
     });
 }

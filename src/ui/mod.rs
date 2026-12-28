@@ -84,12 +84,8 @@ impl App {
             _ if loaf.is_upset() => Act::Cross,
             Some(Phase::Focus) => Act::Sleep,
             _ if petted => Act::Play,
-            // In a break it wanders, pounces and sits down again.
-            Some(Phase::Break) if !self.still => match self.now as u64 % 12 {
-                0..6 => Act::Walk,
-                6..9 => Act::Play,
-                _ => Act::Sit,
-            },
+            // In a break it hops into its box now and then.
+            Some(Phase::Break) if !self.still && self.now as u64 % 12 < 4 => Act::Play,
             _ => Act::Sit,
         }
     }

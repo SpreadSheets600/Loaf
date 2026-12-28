@@ -21,7 +21,7 @@ Follows my global design guide. This file records only what is specific to this 
 - Round, thick shapes with a cocoa outline. Buttons have a lip and sink when pressed.
 - Art is shown only at whole multiples of its pixels in the room.
 - Daylight when idle or in a break, lamps out in focus. The change is how someone notices the phase.
-- The cat is asleep in focus, plays in a break and complains at a stray.
+- The cat is Mochi in ginger, white or black. It dozes in its box in focus and hops in during a break.
 - No picture, icon or animation is drawn here. Walls and floor are flat fills; everything else comes from `assets/`.
 
 ## Decisions

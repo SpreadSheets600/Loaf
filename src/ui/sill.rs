@@ -7,7 +7,7 @@ use eframe::egui::{
 
 use super::{App, WIDGET_SIZE};
 use crate::{
-    art::{self, Act},
+    art,
     game::{self, Slot},
     loaf::Loaf,
     session::Phase,
@@ -38,17 +38,12 @@ pub fn show(app: &mut App, ui: &mut Ui, loaf: &mut Loaf) {
         app.art.paint(&painter, item.sprite, bed, 2.0);
     }
     if let Some(cat) = game::equipped(&loaf.store.data, Slot::Cat) {
-        // A walk needs the room, so the widget shows the cat pouncing instead.
-        let act = match app.act(loaf) {
-            Act::Walk => Act::Sit,
-            act => act,
-        };
-        let sprite = art::cat(cat.id, act, app.frame());
-        let scale = 2.0 * art::cat_scale(cat.id);
+        let sprite = art::cat(cat.id, app.act(loaf), app.frame());
+        let scale = 2.0 * art::CAT_SCALE;
         let size = sprite.size() * scale;
         let feet = pos2(whole.center().x, bed.y + 122.0);
         let rect = Rect::from_min_size(feet - vec2(size.x / 2.0, size.y), size);
-        app.art.fit(&painter, sprite, rect, false);
+        app.art.fit(&painter, sprite, rect);
         let pet = ui.interact(rect.shrink(16.0), ui.scope_id().with("cat"), Sense::click());
         if pet.on_hover_cursor(CursorIcon::PointingHand).clicked() {
             app.petted = Some(app.now);

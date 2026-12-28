@@ -67,16 +67,14 @@ const fn item(id: &'static str, name: &'static str, slot: Slot, price: u32, shee
     Item { id, name, slot, price, sprite: Sprite { sheet, x, y, w, h } }
 }
 
-use Sheet::{Box as InBox, Dracula, Furniture, Mochi, Oreo, Pochi};
+use Sheet::{Black, Furniture, Ginger, White};
 
 /// The first free item of a required slot is what a new room has.
 #[rustfmt::skip]
 pub const ITEMS: &[Item] = &[
-    item("pochi", "Pochi", Slot::Cat, 0, Pochi, [0, 16, 64, 48]),
-    item("mochi", "Mochi", Slot::Cat, 100, Mochi, [0, 0, 32, 32]),
-    item("box", "Mochi in a box", Slot::Cat, 150, InBox, [0, 0, 32, 32]),
-    item("dracula", "Count Mochi", Slot::Cat, 200, Dracula, [0, 0, 32, 32]),
-    item("oreo", "Oreo", Slot::Cat, 300, Oreo, [0, 192, 33, 32]),
+    item("ginger", "Ginger", Slot::Cat, 0, Ginger, [0, 0, 32, 32]),
+    item("white", "White", Slot::Cat, 100, White, [0, 0, 32, 32]),
+    item("black", "Black", Slot::Cat, 150, Black, [0, 0, 32, 32]),
 
     item("bed-blue", "Blue bed", Slot::Bed, 0, Furniture, [202, 137, 110, 82]),
     item("bed-grey", "Grey bed", Slot::Bed, 60, Furniture, [329, 137, 110, 82]),
@@ -178,9 +176,9 @@ mod tests {
     #[test]
     fn a_cat_cannot_be_put_away_or_had_for_nothing() {
         let mut data = Data::default();
-        assert!(choose(&mut data, find("pochi").unwrap()));
-        assert_eq!(equipped(&data, Slot::Cat).unwrap().id, "pochi");
-        data.room.insert("cat".into(), "oreo".into());
-        assert_eq!(equipped(&data, Slot::Cat).unwrap().id, "pochi");
+        assert!(choose(&mut data, find("ginger").unwrap()));
+        assert_eq!(equipped(&data, Slot::Cat).unwrap().id, "ginger");
+        data.room.insert("cat".into(), "black".into());
+        assert_eq!(equipped(&data, Slot::Cat).unwrap().id, "ginger");
     }
 }

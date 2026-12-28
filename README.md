@@ -17,7 +17,8 @@ installing. It is not signed, so Windows asks the first time: choose **More info
 - **Holds you to it.** A session cannot be paused, quit or edited. The one way out is a button you hold for 30 seconds.
 - **Keeps count.** Focus per day and subject, the apps in front, and how often you strayed.
 - **Pays you in coins.** A coin for every minute of a finished round. Buy beds, windows, cat towers, plants and more.
-- **Keeps you company.** Pochi to begin with; Mochi, a box, a count and Oreo can be bought. Click the cat to play.
+- **Keeps you company.** A ginger Mochi to begin with; a white one and a black one can be bought. Click the cat and
+  it hops into its box.
 
 ![The room with some furniture bought, before a session](docs/room.png)
 

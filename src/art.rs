@@ -1,4 +1,4 @@
-//! The pixel art: Oreo by Aichan_owo, the other cats, furniture and buttons by ToffeeCraft.
+//! The pixel art, all by ToffeeCraft: Mochi in three coats, the furniture and the buttons.
 
 use std::io::Cursor;
 
@@ -6,24 +6,42 @@ use eframe::egui::{self, Color32, Painter, Pos2, Rect, TextureHandle, TextureOpt
 
 #[derive(Clone, Copy, Debug)]
 pub enum Sheet {
-    Oreo,
-    Pochi,
-    Mochi,
-    Box,
-    Dracula,
+    Ginger,
+    GingerBox,
+    White,
+    WhiteBox,
+    Black,
+    BlackBox,
     Furniture,
     Ui,
 }
 
+/// The colours that replace Mochi's own as the art is loaded.
+#[derive(Clone, Copy)]
+struct Coat {
+    light: [u8; 3],
+    fur: [u8; 3],
+    stripes: [u8; 3],
+    eyes: [u8; 3],
+}
+
+const GINGER: Coat = Coat { light: [253, 227, 189], fur: [244, 160, 76], stripes: [210, 116, 42], eyes: [0, 0, 0] };
+const WHITE: Coat = Coat { light: [255, 255, 255], fur: [246, 245, 250], stripes: [214, 211, 226], eyes: [0, 0, 0] };
+const BLACK: Coat = Coat { light: [84, 78, 92], fur: [67, 61, 75], stripes: [50, 45, 57], eyes: [247, 211, 92] };
+
+const MOCHI: &[u8] = include_bytes!("../assets/mochi.png");
+const BOX: &[u8] = include_bytes!("../assets/box.png");
+
 /// In the order of `Sheet`.
-const FILES: [&[u8]; 7] = [
-    include_bytes!("../assets/oreo.png"),
-    include_bytes!("../assets/pochi.png"),
-    include_bytes!("../assets/mochi.png"),
-    include_bytes!("../assets/box.png"),
-    include_bytes!("../assets/dracula.png"),
-    include_bytes!("../assets/furniture.png"),
-    include_bytes!("../assets/ui.png"),
+const FILES: [(&[u8], Option<Coat>); 8] = [
+    (MOCHI, Some(GINGER)),
+    (BOX, Some(GINGER)),
+    (MOCHI, Some(WHITE)),
+    (BOX, Some(WHITE)),
+    (MOCHI, Some(BLACK)),
+    (BOX, Some(BLACK)),
+    (include_bytes!("../assets/furniture.png"), None),
+    (include_bytes!("../assets/ui.png"), None),
 ];
 
 #[derive(Clone, Copy, Debug)]
@@ -57,34 +75,26 @@ pub enum Act {
     Sleep,
     Cross,
     Play,
-    Walk,
 }
 
-/// One frame of a cat. A cat without art for an act sits instead.
+/// One frame of a cat. It dozes and plays in its box; there is no art of its own for being cross.
 pub fn cat(id: &str, act: Act, frame: u64) -> Sprite {
-    let (sheet, [x, y, w, h], frames) = match (id, act) {
-        ("mochi", _) => (Sheet::Mochi, [0, 0, 32, 32], 10),
-        ("box", _) => (Sheet::Box, [0, 0, 32, 32], 4),
-        ("dracula", _) => (Sheet::Dracula, [0, 0, 32, 32], 6),
-        ("oreo", Act::Sit) => (Sheet::Oreo, [0, 192, 33, 32], 5),
-        ("oreo", Act::Sleep) => (Sheet::Oreo, [0, 128, 33, 32], 5),
-        ("oreo", Act::Cross) => (Sheet::Oreo, [0, 480, 33, 32], 6),
-        ("oreo", Act::Play) => (Sheet::Oreo, [0, 416, 33, 32], 7),
-        ("oreo", Act::Walk) => (Sheet::Oreo, [0, 256, 33, 32], 8),
-        (_, Act::Sit | Act::Walk) => (Sheet::Pochi, [0, 16, 64, 48], 4),
-        (_, Act::Cross | Act::Play) => (Sheet::Pochi, [0, 80, 64, 48], 2),
-        (_, Act::Sleep) => (Sheet::Pochi, [0, 136, 64, 56], 4),
+    let (sitting, boxed) = match id {
+        "white" => (Sheet::White, Sheet::WhiteBox),
+        "black" => (Sheet::Black, Sheet::BlackBox),
+        _ => (Sheet::Ginger, Sheet::GingerBox),
+    };
+    let (sheet, frames) = match act {
+        Act::Sit | Act::Cross => (sitting, 10),
+        Act::Sleep | Act::Play => (boxed, 4),
     };
     // Sleeping and sitting breathe at half the pace.
     let frame = if matches!(act, Act::Sit | Act::Sleep) { frame / 3 } else { frame };
-    let x = x + w * (frame % frames) as u16;
-    Sprite { sheet, x, y, w, h }
+    Sprite { sheet, x: 32 * (frame % frames) as u16, y: 0, w: 32, h: 32 }
 }
 
-/// Pochi is drawn twice as fine as the other cats.
-pub fn cat_scale(id: &str) -> f32 {
-    if matches!(id, "mochi" | "box" | "dracula" | "oreo") { 2.0 } else { 1.0 }
-}
+/// Screen points to a pixel of a cat in the room; the cats are drawn smaller than the furniture.
+pub const CAT_SCALE: f32 = 2.0;
 
 struct Picture {
     width: u32,
@@ -102,13 +112,35 @@ fn decode(file: &[u8]) -> Picture {
     Picture { width: info.width, height: info.height, rgba }
 }
 
-/// A sleeping Pochi's face, for the taskbar.
+fn recolour(rgba: &mut [u8], coat: Coat) {
+    for pixel in rgba.as_chunks_mut::<4>().0 {
+        // Fur is warm and pale. Cheeks, outline and the box have less blue or less green.
+        let colour = match (pixel[0], pixel[1], pixel[2]) {
+            (0, 0, 0) => coat.eyes,
+            (200.., 230.., 140..) => coat.light,
+            (200.., 195.., 140..) => coat.fur,
+            (200.., 160.., 140..) => coat.stripes,
+            _ => continue,
+        };
+        pixel[..3].copy_from_slice(&colour);
+    }
+}
+
+fn load((file, coat): (&[u8], Option<Coat>)) -> Picture {
+    let mut picture = decode(file);
+    if let Some(coat) = coat {
+        recolour(&mut picture.rgba, coat);
+    }
+    picture
+}
+
+/// The ginger cat, for the taskbar.
 pub fn icon() -> egui::IconData {
-    let sheet = decode(FILES[Sheet::Pochi as usize]);
-    let (left, top, side) = (6, 16, 48);
-    let rgba = (top..top + side)
+    let sheet = load(FILES[Sheet::Ginger as usize]);
+    let side = 32;
+    let rgba = (0..side)
         .flat_map(|y| {
-            let start = (y * sheet.width + left) as usize * 4;
+            let start = (y * sheet.width) as usize * 4;
             sheet.rgba[start..start + side as usize * 4].to_vec()
         })
         .collect();
@@ -122,10 +154,10 @@ pub struct Art {
 impl Art {
     pub fn load(ctx: &egui::Context) -> Self {
         let sheets = FILES
-            .iter()
+            .into_iter()
             .enumerate()
             .map(|(index, file)| {
-                let picture = decode(file);
+                let picture = load(file);
                 let size = [picture.width as usize, picture.height as usize];
                 let image = egui::ColorImage::from_rgba_unmultiplied(size, &picture.rgba);
                 ctx.load_texture(format!("sheet-{index}"), image, TextureOptions::NEAREST)
@@ -136,17 +168,14 @@ impl Art {
 
     /// Paints a sprite with its top left corner at a place, each of its pixels `scale` wide.
     pub fn paint(&self, painter: &Painter, sprite: Sprite, at: Pos2, scale: f32) {
-        self.fit(painter, sprite, Rect::from_min_size(at, sprite.size() * scale), false);
+        self.fit(painter, sprite, Rect::from_min_size(at, sprite.size() * scale));
     }
 
-    pub fn fit(&self, painter: &Painter, sprite: Sprite, rect: Rect, mirrored: bool) {
+    pub fn fit(&self, painter: &Painter, sprite: Sprite, rect: Rect) {
         let sheet = &self.sheets[sprite.sheet as usize];
         let size = sheet.resolution_vec2();
-        let mut uv =
+        let uv =
             Rect::from_min_size(pos2(f32::from(sprite.x) / size.x, f32::from(sprite.y) / size.y), sprite.size() / size);
-        if mirrored {
-            std::mem::swap(&mut uv.min.x, &mut uv.max.x);
-        }
         painter.image(sheet.id(), rect, uv, Color32::WHITE);
     }
 }
@@ -158,11 +187,11 @@ mod tests {
 
     #[test]
     fn every_sprite_lies_on_its_sheet() {
-        let sheets: Vec<Picture> = FILES.iter().map(|file| decode(file)).collect();
+        let sheets: Vec<Picture> = FILES.into_iter().map(load).collect();
         let mut sprites = vec![PLUS, CLOSE, MINUS, COIN, PAW];
         sprites.extend(ITEMS.iter().map(|item| item.sprite));
         for item in ITEMS.iter().filter(|item| item.slot == Slot::Cat) {
-            for act in [Act::Sit, Act::Sleep, Act::Cross, Act::Play, Act::Walk] {
+            for act in [Act::Sit, Act::Sleep, Act::Cross, Act::Play] {
                 sprites.extend((0..60).map(|frame| cat(item.id, act, frame)));
             }
         }
@@ -171,6 +200,21 @@ mod tests {
             assert!(u32::from(sprite.x + sprite.w) <= sheet.width, "{sprite:?}");
             assert!(u32::from(sprite.y + sprite.h) <= sheet.height, "{sprite:?}");
         }
-        assert_eq!(icon().rgba.len(), 48 * 48 * 4);
+        assert_eq!(icon().rgba.len(), 32 * 32 * 4);
+    }
+
+    /// Each coat replaces the fur in both sheets, and leaves the cheeks and the cardboard alone.
+    #[test]
+    fn mochi_changes_coat() {
+        let colours = |picture: &Picture| {
+            picture.rgba.as_chunks::<4>().0.iter().map(|p| [p[0], p[1], p[2]]).collect::<std::collections::HashSet<_>>()
+        };
+        for (file, kept) in [(MOCHI, [235, 148, 134]), (BOX, [227, 162, 102])] {
+            for coat in [GINGER, WHITE, BLACK] {
+                let worn = colours(&load((file, Some(coat))));
+                assert!(worn.contains(&coat.fur) && worn.contains(&kept));
+                assert!(!worn.contains(&[253, 213, 181]), "Mochi's own fur");
+            }
+        }
     }
 }

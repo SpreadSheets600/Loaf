@@ -6,7 +6,7 @@ use eframe::egui::{
 
 use super::{App, panel};
 use crate::{
-    art::{self, Act},
+    art,
     game::{self, Slot},
     loaf::Loaf,
     session::Phase,
@@ -53,22 +53,10 @@ fn draw(app: &mut App, ui: &mut Ui, loaf: &Loaf, origin: Pos2, scale: f32, night
     put(Slot::Bed, 105.0, 166.0);
 
     let Some(cat) = game::equipped(data, Slot::Cat) else { return };
-    let mut act = app.act(loaf);
-    // Only Oreo has a walk. The others play where they sit.
-    if act == Act::Walk && cat.id != "oreo" {
-        act = Act::Play;
-    }
-    let (mut feet, mut mirrored) = (vec2(160.0, 222.0), false);
-    if act == Act::Walk {
-        let way = (app.now % 6.0 / 6.0) as f32;
-        let there = 1.0 - (way * 2.0 - 1.0).abs();
-        feet = vec2(90.0 + 140.0 * there, 262.0);
-        mirrored = way > 0.5;
-    }
-    let sprite = art::cat(cat.id, act, app.frame());
-    let size = sprite.size() * art::cat_scale(cat.id);
-    let rect = Rect::from_min_size(at(feet.x - size.x / 2.0, feet.y - size.y), size * scale);
-    app.art.fit(&painter, sprite, rect, mirrored);
+    let sprite = art::cat(cat.id, app.act(loaf), app.frame());
+    let size = sprite.size() * art::CAT_SCALE;
+    let rect = Rect::from_min_size(at(160.0 - size.x / 2.0, 222.0 - size.y), size * scale);
+    app.art.fit(&painter, sprite, rect);
     let pet = ui.interact(rect.shrink(8.0 * scale), ui.scope_id().with("cat"), Sense::click());
 
     let put = |slot: Slot, x: f32, y: f32| {
