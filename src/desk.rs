@@ -23,7 +23,7 @@ use windows::{
             Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
             WindowsAndMessaging::{
                 EnumWindows, FindWindowExW, GWL_EXSTYLE, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
-                GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, SPI_GETCLIENTAREAANIMATION,
+                GetWindowThreadProcessId, InternalGetWindowText, IsIconic, IsWindowVisible, SPI_GETCLIENTAREAANIMATION,
                 SPI_GETWORKAREA, SW_MINIMIZE, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER,
                 SWP_SHOWWINDOW, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, SystemParametersInfoW,
                 WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
@@ -90,7 +90,8 @@ fn look_at(window: HWND, front: bool) -> Option<Window> {
 
 fn title_of(window: HWND) -> String {
     let mut text = [0u16; 512];
-    let length = unsafe { GetWindowTextW(window, &mut text) };
+    // GetWindowText would message Loaf's own windows and wait; wgpu has one whose thread never answers.
+    let length = unsafe { InternalGetWindowText(window, &mut text) };
     String::from_utf16_lossy(&text[..length.max(0) as usize])
 }
 
@@ -177,7 +178,7 @@ pub fn product_name(path: &std::path::Path) -> Option<String> {
     (!name.is_empty()).then(|| name.to_owned())
 }
 
-/// One of Loaf's own windows. Not to be called with the lock held: it asks the window thread.
+/// One of Loaf's own windows.
 pub fn own_window(title: &str) -> Option<Handle> {
     let own = unsafe { GetCurrentProcessId() };
     let ours = |window: &HWND| {

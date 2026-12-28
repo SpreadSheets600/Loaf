@@ -17,8 +17,8 @@ use windows::{
     Win32::{
         Foundation::{HWND, LPARAM, POINT, RECT, WPARAM},
         UI::WindowsAndMessaging::{
-            FindWindowW, GA_ROOT, GetAncestor, GetWindowRect, IsIconic, IsWindowVisible, PostMessageW,
-            SMTO_ABORTIFHUNG, SW_RESTORE, SendMessageTimeoutW, ShowWindow, WM_CLOSE, WM_NULL, WindowFromPoint,
+            FindWindowW, GA_ROOT, GetAncestor, GetWindowRect, IsIconic, IsWindowVisible, PostMessageW, SW_RESTORE,
+            ShowWindow, WM_CLOSE, WindowFromPoint,
         },
     },
     core::{HSTRING, PCWSTR},
@@ -79,20 +79,6 @@ fn until(what: &str, seconds: u64, mut holds: impl FnMut() -> bool) {
     let end = Instant::now() + Duration::from_secs(seconds);
     while !holds() {
         if Instant::now() > end {
-            // TEMPORARY: which thread is stuck.
-            for title in ["Loaf", "Loaf is in the way"] {
-                if let Some(window) = titled(title) {
-                    let mut bounds = RECT::default();
-                    let _ = unsafe { GetWindowRect(window, &mut bounds) };
-                    let answer = unsafe {
-                        SendMessageTimeoutW(window, WM_NULL, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, 3000, None)
-                    };
-                    println!("{title}: {bounds:?}, answers {}", answer.0 != 0);
-                }
-            }
-            let _ = Command::new("C:/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe")
-                .args(["-pv", "-pn", "Loaf.exe", "-c", "~*kn 30; q"])
-                .status();
             picture("failed");
             panic!("Never happened: {what}");
         }

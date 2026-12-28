@@ -17,10 +17,6 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 45
-    # TEMPORARY: names in the thread stacks.
-    env:
-      CARGO_PROFILE_RELEASE_STRIP: "false"
-      CARGO_PROFILE_RELEASE_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
