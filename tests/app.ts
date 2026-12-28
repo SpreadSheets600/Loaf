@@ -116,10 +116,7 @@ class Page {
   }
 }
 
-const launch = () =>
-  Bun.spawn([exe], {
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --remote-allow-origins=*` },
-  });
+const launch = () => Bun.spawn([exe]);
 
 let loaf = launch();
 

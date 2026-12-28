@@ -42,7 +42,11 @@ jobs:
           path: src-tauri/target/release/Loaf.exe
           if-no-files-found: error
       - name: Use the app
-        run: bun tests/app.ts
+        run: |
+          $key = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item $key -Force | Out-Null
+          New-ItemProperty $key -Name Loaf.exe -Value "--remote-debugging-port=9333 --remote-allow-origins=*" | Out-Null
+          bun tests/app.ts
         timeout-minutes: 8
       - uses: actions/upload-artifact@v7
         if: always()
