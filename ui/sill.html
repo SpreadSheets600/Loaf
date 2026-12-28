@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loaf</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./sill.ts"></script>
+  </head>
+  <body class="sill">
+    <div class="card">
+      <canvas id="scene" role="img" aria-label="Your companion on the window sill"></canvas>
+      <div class="corner">
+        <button id="open" class="icon" aria-label="Open Loaf" title="Open Loaf"><canvas data-icon="open"></canvas></button>
+        <button id="quit" class="icon" aria-label="Quit Loaf" title="Quit Loaf"><canvas data-icon="close"></canvas></button>
+      </div>
+      <div class="plate">
+        <div id="time" class="time" role="timer"></div>
+        <div id="label" class="label"></div>
+        <div id="detail" class="detail"></div>
+        <button id="go" class="press"></button>
+        <div id="blocks" class="blocks" aria-hidden="true"></div>
+      </div>
+      <div id="say" class="unseen" role="status"></div>
+    </div>
+  </body>
+</html>

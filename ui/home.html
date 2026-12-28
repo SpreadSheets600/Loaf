@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loaf</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./home.ts"></script>
+  </head>
+  <body class="home">
+    <header class="bar">
+      <span class="brand">Loaf</span>
+      <button id="minimise" class="icon" aria-label="Minimise" title="Minimise"><canvas data-icon="minimise"></canvas></button>
+      <button id="close" class="icon" aria-label="Close" title="Close"><canvas data-icon="close"></canvas></button>
+    </header>
+    <canvas id="scene" role="img" aria-label="Your companion on the window sill"></canvas>
+    <nav class="drawers" role="tablist" aria-label="Loaf">
+      <button role="tab" id="tab-focus" aria-controls="panel">Focus</button>
+      <button role="tab" id="tab-stats" aria-controls="panel">Stats</button>
+      <button role="tab" id="tab-blocked" aria-controls="panel">Blocked</button>
+      <button role="tab" id="tab-look" aria-controls="panel">Look</button>
+    </nav>
+    <main id="panel" role="tabpanel"></main>
+  </body>
+</html>
