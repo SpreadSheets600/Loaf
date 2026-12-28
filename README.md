@@ -3,7 +3,7 @@
 A cozy study timer for Windows with a pixel cat. Start a session and the lamps go out, the cat curls up in its bed,
 and the apps and sites you picked stay shut until the break. Finished rounds earn coins for its room.
 
-![The cat glares at a YouTube tab that Loaf has covered](docs/covered.png)
+![A cat sits over a YouTube tab that Loaf has covered](docs/covered.png)
 
 **[Download Loaf.exe](https://github.com/SpreadSheets600/Loaf/releases/latest)**. It is one file and needs no
 installing. It is not signed, so Windows asks the first time: choose **More info**, then **Run anyway**.
@@ -19,7 +19,7 @@ installing. It is not signed, so Windows asks the first time: choose **More info
 - **Pays you in coins.** A coin for every minute of a finished round. Buy beds, windows, cat towers, plants and more.
 - **Keeps you company.** Pochi to begin with; Mochi, a box, a count and Oreo can be bought. Click the cat to play.
 
-![The room, before a session](docs/room.png)
+![The room with some furniture bought, before a session](docs/room.png)
 
 ## What it cannot do
 
