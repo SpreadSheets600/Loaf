@@ -141,7 +141,8 @@ const session = async (page: Page) => (await page.ask<Snapshot>("state")).sessio
 
 let sill = await meet();
 let home = await Page.of("home");
-await until("Loaf opens its room the first time", () => home.run<boolean>(`document.visibilityState === "visible" && !!document.querySelector("#subject")`));
+const roomIsOpen = () => home.run<boolean>(`window.__TAURI_INTERNALS__.invoke("plugin:window|is_visible", { label: "home" })`);
+await until("Loaf opens its room the first time", () => roomIsOpen());
 await Bun.sleep(second);
 await picture("1-first-start");
 
@@ -159,7 +160,7 @@ await picture("2-blocked");
 
 await sill.click("#go");
 await until("a session of 50 minutes starts", async () => (await session(sill))?.focusMs === 50 * 60 * second);
-await until("the room makes place", () => home.run<boolean>(`document.visibilityState === "hidden"`));
+await until("the room makes place", async () => !(await roomIsOpen()));
 
 Bun.spawn(["notepad.exe"]);
 const notepad = await until("Notepad opens", () => byClass("Notepad"));
@@ -258,7 +259,7 @@ await home.click("#tab-look");
 await Bun.sleep(500);
 await picture("9-look");
 await home.click("#close");
-await until("closing the room leaves the widget", () => home.run<boolean>(`document.visibilityState === "hidden"`));
+await until("closing the room leaves the widget", async () => !(await roomIsOpen()));
 await sill.click("#quit");
 await until("Loaf quits when nothing runs", () => loaf.exitCode !== null);
 expect("without an error", loaf.exitCode === 0);
