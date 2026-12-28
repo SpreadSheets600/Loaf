@@ -68,7 +68,7 @@ function drawHead(fur: Fur, pose: Pose, frame: number): Pixels {
     layer.rows(1, 8, FLAT_EAR, leftEar);
     layer.rows(29, 8, FLAT_EAR, rightEar, true);
   } else {
-    const twitch = frame % 47 < 2 ? 1 : 0;
+    const twitch = frame % 47 >= 45 ? 1 : 0;
     layer.rows(4, 2, EAR, leftEar);
     layer.rows(27 + twitch, 2 + twitch, EAR, rightEar, true);
   }
@@ -97,7 +97,7 @@ function drawHead(fur: Fur, pose: Pose, frame: number): Pixels {
     layer.rows(7, top, art, colours);
     layer.rows(27, top, art, colours, art === CROSS_EYE);
   };
-  const blink = frame % 34 < 2;
+  const blink = frame % 34 >= 32;
   if (pose === "asleep") both(18, SLEEPY_EYE, { l: lid });
   else if (cross) both(15, CROSS_EYE, eyes);
   else if (isHappy(frame)) both(17, HAPPY_EYE, { l: lid });
