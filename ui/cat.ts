@@ -1,4 +1,4 @@
-import { type Colour, Pixels, hex } from "./pixels";
+import { type Colour, Pixels, hex, mix } from "./pixels";
 import type { Coat } from "./api";
 
 export type Pose = "asleep" | "sitting" | "cross";
@@ -13,95 +13,113 @@ interface Fur {
 }
 
 const FURS: Record<Coat, Fur> = {
-  ginger: { base: "#ee9b4f", dark: "#cf7331", light: "#fff1dc", line: "#5c2b17", eye: "#3b6b35", pattern: "stripes" },
-  tuxedo: { base: "#3c4354", dark: "#2d3342", light: "#f7f5ee", line: "#151924", eye: "#e8c53f", pattern: "tuxedo" },
-  silver: { base: "#aab4bd", dark: "#7c8893", light: "#eff3f4", line: "#38414c", eye: "#3c7a76", pattern: "stripes" },
-  snow: { base: "#f8f2e8", dark: "#e3d6c3", light: "#ffffff", line: "#6b5648", eye: "#3f7fb8", pattern: "plain" },
-  calico: { base: "#fbf3e6", dark: "#e88f42", light: "#ffffff", line: "#4a3029", eye: "#5b7d33", pattern: "patches" },
+  ginger: { base: "#f7ab5e", dark: "#e2823c", light: "#fff3e0", line: "#6b3420", eye: "#5f9e4a", pattern: "stripes" },
+  tuxedo: { base: "#4d556b", dark: "#3b4256", light: "#fbf8f1", line: "#1d2130", eye: "#f3cf4d", pattern: "tuxedo" },
+  silver: { base: "#bcc6d0", dark: "#8f9ba8", light: "#f6f8f9", line: "#434c5a", eye: "#4aa39b", pattern: "stripes" },
+  snow: { base: "#fdf8ef", dark: "#eaddca", light: "#ffffff", line: "#7b6455", eye: "#58a0dc", pattern: "plain" },
+  calico: { base: "#fdf6ea", dark: "#f2a052", light: "#ffffff", line: "#5a3b32", eye: "#7ba342", pattern: "patches" },
 };
 
 export const CAT_WIDTH = 56;
 export const CAT_HEIGHT = 44;
 const FLOOR = CAT_HEIGHT - 2;
+const PINK = "#ff9f9a";
+const SOOT = "#5b5052";
+const PLUMP = 2.5;
 
-function bodyPaint(fur: Fur, spots: (x: number, y: number) => number) {
+const EAR = ["..aa.....", ".aaaa....", ".appaa...", "aapppaa..", "aappppaa.", "aapppppaa", "aaaaaaaaa", ".aaaaaaaa"];
+const FLAT_EAR = ["aaaa......", "apppaaa...", ".apppaaaa.", "..aaaaaaaa", "....aaaaaa"];
+const ROUND_EYE = [".iiii.", "iwwiii", "iwwiii", "iiiiii", "ieeiwi", "eeeeee", ".eeee."];
+const RINGED_EYE = [".eeee.", "ewwiie", "ewwiie", "eiiiie", "eiiiwe", "eeiiee", ".eeee."];
+const CROSS_EYE = ["ll....", "llll..", "iwwlll", "iwwiii", "iiiiii", "ieeiwi", ".eeee."];
+const HAPPY_EYE = ["..ll..", ".l..l.", "l....l"];
+const SLEEPY_EYE = ["l....l", ".l..l.", "..ll.."];
+
+export const isHappy = (frame: number) => frame % 90 >= 62;
+
+function furred(fur: Fur, left: number, top: number, right: number, bottom: number, spots: (x: number, y: number) => string | undefined) {
   const base = hex(fur.base);
-  const dark = hex(fur.dark);
+  const shine = mix(base, hex("#ffffff"), 0.22);
+  const shade = mix(base, hex(fur.dark), 0.45);
   return (x: number, y: number): Colour => {
     const spot = spots(x, y);
-    if (spot === 1) return dark;
-    if (spot === 2) return hex("#4b4142");
+    if (spot) return hex(spot);
+    const across = (x - left) / (right - left);
+    const down = (y - top) / (bottom - top);
+    if (((across - 0.5) / 0.3) ** 2 + ((down - 0.08) / 0.12) ** 2 < 1) return shine;
+    if (down > 0.84 || across > 0.93) return shade;
     return base;
   };
 }
 
-function head(fur: Fur, pose: Pose, blink: boolean): Pixels {
-  const layer = new Pixels(28, 26);
-  const base = hex(fur.base);
-  const dark = hex(fur.dark);
-  const light = hex(fur.light);
-  const pink = hex("#f0948f");
-  const calico = fur.pattern === "patches";
-  const leftEar = calico ? dark : base;
-  const rightEar = calico ? hex("#4b4142") : base;
+function drawHead(fur: Fur, pose: Pose, frame: number): Pixels {
+  const layer = new Pixels(40, 32);
+  const [cx, cy] = [19.5, 18.5];
   const cross = pose === "cross";
+  const base = hex(fur.base);
+  const light = hex(fur.light);
+  const line = hex(fur.line);
+  const pink = hex(PINK);
+  const patches = fur.pattern === "patches";
+  const leftEar = { a: patches ? hex(fur.dark) : base, p: pink };
+  const rightEar = { a: patches ? hex(SOOT) : base, p: pink };
 
   if (cross) {
-    layer.rows(1, 6, ["aa......", "aaaaa...", ".apaaaa.", "..aaaaaa", "...aaaaa"], { a: leftEar, p: pink });
-    layer.rows(18, 6, ["aa......", "aaaaa...", ".apaaaa.", "..aaaaaa", "...aaaaa"], { a: rightEar, p: pink }, true);
+    layer.rows(1, 8, FLAT_EAR, leftEar);
+    layer.rows(29, 8, FLAT_EAR, rightEar, true);
   } else {
-    const ear = ["..a.....", ".aaa....", ".apaa...", "aappaa..", "aapppaa.", "aaappaaa", "aaaaaaaa"];
-    layer.rows(3, 2, ear, { a: leftEar, p: pink });
-    layer.rows(17, 2, ear, { a: rightEar, p: pink }, true);
+    const twitch = frame % 47 >= 45 ? 1 : 0;
+    layer.rows(4, 2, EAR, leftEar);
+    layer.rows(27 + twitch, 2 + twitch, EAR, rightEar, true);
   }
 
-  layer.oval(13.5, 15, 11.6, 8.8, (x, y) => {
+  layer.oval(cx, cy, cross ? 17.4 : 16.6, 11.6, furred(fur, 3, 7, 36, 30, (x, y) => {
+    const side = Math.abs(x - cx);
     if (fur.pattern === "stripes") {
-      if (y < 11 && (x === 13 || x === 14 || x === 10 || x === 17) && y > (x === 10 || x === 17 ? 7 : 5)) return dark;
-      if ((x < 5 || x > 22) && (y === 14 || y === 17)) return dark;
+      if ((side < 1 && y < 13) || (side > 3 && side < 5 && y < 11)) return fur.dark;
+      if (side > 13.5 && (y === 17 || y === 21)) return fur.dark;
     }
-    if (calico && x < 10 && y < 13) return dark;
-    if (calico && x > 17 && y < 14) return hex("#4b4142");
-    return base;
-  });
-  if (fur.pattern !== "plain") {
-    layer.oval(10.6, 19.4, 4.3, 3.6, light);
-    layer.oval(16.4, 19.4, 4.3, 3.6, light);
-    if (fur.pattern === "tuxedo") layer.rows(12, 12, [".ll.", ".ll.", "llll"], { l: light });
-  }
-  layer.outline(hex(fur.line));
+    if (patches && x < 15 - (y - 7) * 0.5) return fur.dark;
+    if (patches && x > 23 + (y - 7) * 0.7) return SOOT;
+    return undefined;
+  }), PLUMP);
 
-  const ink = hex(fur.line);
-  if (pose === "asleep" || (blink && !cross)) {
-    const lid = fur.pattern === "tuxedo" ? hex("#c9cedb") : ink;
-    layer.rows(6, 15, ["l..l", ".ll."], { l: lid });
-    layer.rows(18, 15, ["l..l", ".ll."], { l: lid });
-  } else {
-    const colours = { w: hex("#ffffff"), i: hex("#17131a"), e: hex(fur.eye), l: ink };
-    const eye = cross
-      ? ["ll...", ".lll.", ".eie.", ".eie."]
-      : [".eee.", "eiiwe", "eiiie", ".eie."];
-    layer.rows(6, cross ? 12 : 13, eye, colours);
-    layer.rows(17, cross ? 12 : 13, eye, colours, cross);
+  if (fur.pattern !== "plain") {
+    layer.oval(cx - 3, cy + 6.5, 4.6, 3.7, light);
+    layer.oval(cx + 3, cy + 6.5, 4.6, 3.7, light);
   }
-  layer.rows(12, 17, ["pppp", ".pp."], { p: pink });
-  if (cross) layer.rows(11, 20, [".llll.", "l....l"], { l: ink });
-  else layer.rows(10, 19, ["l..ll..l", ".ll..ll."], { l: ink });
-  if (!cross) {
-    layer.rows(4, 18, ["pp"], { p: pink });
-    layer.rows(22, 18, ["pp"], { p: pink });
-  }
+  if (fur.pattern === "tuxedo") layer.rows(17, 7, [".llll.", ".llll.", "..ll..", "..ll..", "..ll..", "..ll..", ".llll.", ".llll.", "llllll", "llllll"], { l: light });
+  layer.outline(line);
+
+  const lid = fur.pattern === "tuxedo" ? hex("#dfe3ee") : line;
+  const eyes = { w: hex("#ffffff"), i: hex("#2a1c22"), e: hex(fur.eye), l: line };
+  const both = (top: number, art: string[], colours: Record<string, Colour>) => {
+    layer.rows(7, top, art, colours);
+    layer.rows(27, top, art, colours, art === CROSS_EYE);
+  };
+  const blink = frame % 34 >= 32;
+  if (pose === "asleep") both(18, SLEEPY_EYE, { l: lid });
+  else if (cross) both(15, CROSS_EYE, eyes);
+  else if (isHappy(frame)) both(17, HAPPY_EYE, { l: lid });
+  else if (blink) both(19, ["llllll"], { l: lid });
+  else both(15, fur.pattern === "tuxedo" ? RINGED_EYE : ROUND_EYE, eyes);
+
+  layer.rows(18, 21, ["pppp", ".pp."], { p: hex("#ef7f83") });
+  if (cross) layer.rows(17, 24, [".llll.", "l....l"], { l: line });
+  else layer.rows(16, 23, ["l..ll..l", ".ll..ll."], { l: line });
+
+  const blush = { p: mix(base, hex("#ff7f86"), 0.62) };
+  layer.rows(4, 23, [".ppp.", "ppppp", ".ppp."], blush);
+  layer.rows(31, 23, [".ppp.", "ppppp", ".ppp."], blush);
   return layer;
 }
 
 function tail(layer: Pixels, points: [number, number][], thick: number, fur: Fur) {
-  const base = hex(fur.base);
-  const dark = hex(fur.dark);
   points.forEach(([x, y], index) => {
-    const tip = index > points.length * 0.78;
-    const band = fur.pattern === "stripes" && index % 7 < 2;
-    const colour = tip ? (fur.pattern === "tuxedo" ? hex(fur.light) : dark) : band ? dark : base;
-    layer.oval(x, y, thick, thick, colour);
+    const tip = index > points.length * 0.74;
+    const band = fur.pattern === "stripes" && index % 8 < 3;
+    const colour = tip ? (fur.pattern === "tuxedo" ? fur.light : fur.dark) : band ? fur.dark : fur.base;
+    layer.oval(x, y, thick, thick, hex(colour));
   });
 }
 
@@ -114,63 +132,58 @@ export function drawCat(coat: Coat, pose: Pose, frame: number): Pixels {
   const line = hex(fur.line);
   const light = hex(fur.light);
   const cat = new Pixels(CAT_WIDTH, CAT_HEIGHT);
-  const part = (draw: (layer: Pixels) => void, x = 0, y = 0) => {
+  const part = (draw: (layer: Pixels) => void) => {
     const layer = new Pixels(CAT_WIDTH, CAT_HEIGHT);
     draw(layer);
+    layer.rect(0, FLOOR, CAT_WIDTH, 2, 0);
     layer.outline(line);
-    cat.stamp(layer, x, y);
+    cat.stamp(layer, 0, 0);
   };
-  const flatten = (layer: Pixels) => layer.rect(0, FLOOR, CAT_WIDTH, 2, 0);
+  const paws = (...places: number[]) => {
+    for (const x of places) part((layer) => layer.oval(x, FLOOR - 1.5, 3.6, 2.6, light));
+  };
+  const collar = (x: number, y: number) => {
+    cat.rows(x, y, ["rrrrrrrrrrrrrr", ".rrrrrrrrrrrr."], { r: hex("#e0503f") });
+    cat.rows(x + 4, y + 1, [".llll.", "lyyyyl", "lywyyl", "lyllyl", ".llll."], { l: hex("#8a5a17"), y: hex("#ffd766"), w: hex("#fff8dc") });
+  };
 
   if (pose === "sitting") {
-    const swish = Math.sin(frame / 5) * 3;
+    const swish = Math.sin(frame / 5) * 2.5;
+    part((layer) => tail(layer, curve(32, (t) => [36 + Math.sin(t * 1.9) * 13 + swish * t, FLOOR - 3 - t * t * 17]), 2.7, fur));
     part((layer) => {
-      tail(layer, curve(30, (t) => [36 + Math.sin(t * 2.4) * 10, FLOOR - 3 - t * (13 + swish) - Math.sin(t * 5) * 1.5]), 2.2, fur);
-      flatten(layer);
+      layer.oval(27.5, FLOOR - 5, 11, 12, furred(fur, 17, 25, 38, 42, (x, y) => {
+        if (fur.pattern === "stripes" && y % 5 < 2 && Math.abs(x - 27.5) > 7) return fur.dark;
+        if (fur.pattern === "patches" && x > 31) return SOOT;
+        return undefined;
+      }), PLUMP);
+      if (fur.pattern !== "plain") layer.oval(27.5, FLOOR - 5, 6, 8, light);
     });
-    part((layer) => {
-      layer.oval(28, FLOOR - 7, 12, 13.7, bodyPaint(fur, (x, y) => {
-        if (fur.pattern === "stripes") return (y % 5 === 0 || y % 5 === 1) && (x < 21 || x > 35) ? 1 : 0;
-        if (fur.pattern === "patches") return x > 33 && y > FLOOR - 14 ? 2 : x < 20 && y < FLOOR - 6 ? 1 : 0;
-        return 0;
-      }));
-      if (fur.pattern !== "plain") layer.oval(28, FLOOR - 9, 6, 9, light);
-      flatten(layer);
-    });
-    part((layer) => {
-      layer.oval(24, FLOOR - 1.5, 3.4, 2.6, light);
-      layer.oval(32, FLOOR - 1.5, 3.4, 2.6, light);
-      flatten(layer);
-    });
-    cat.stamp(head(fur, pose, frame % 34 < 2), 14, 1);
+    paws(23, 32);
+    cat.stamp(drawHead(fur, pose, frame), 8, isHappy(frame) && frame % 8 < 4 ? 0 : -1);
+    collar(21, 30);
     return cat;
   }
 
-  const breath = pose === "asleep" && frame % 20 < 10 ? 1 : 0;
-  part((layer) => {
-    layer.oval(34, FLOOR - 7, 17.5, 11.7 + breath, bodyPaint(fur, (x, y) => {
-      if (fur.pattern === "stripes") return y < FLOOR - 9 + ((x >> 2) % 2) * 2 && (x + (y >> 2)) % 7 < 3 ? 1 : 0;
-      if (fur.pattern === "patches") return (x - 40) ** 2 + (y - 27) ** 2 < 52 ? 2 : (x - 27) ** 2 + (y - 25) ** 2 < 28 ? 1 : 0;
-      return 0;
-    }));
-    if (pose === "cross") layer.oval(16, FLOOR - 4, 7, 7, hex(fur.base));
-    flatten(layer);
-  });
-  if (pose === "asleep") {
-    part((layer) => {
-      tail(layer, curve(34, (t) => [50 - t * 24, FLOOR - 4 + Math.sin(t * Math.PI) * 1.6]), 2.4, fur);
-      flatten(layer);
-    });
-    cat.stamp(head(fur, pose, false), 1, FLOOR - 24);
-  } else {
-    const flick = Math.sin(frame * 1.1) * 3;
-    part((layer) => tail(layer, curve(28, (t) => [48 + Math.sin(t * 2.6) * 3 + flick * t * 0.6, FLOOR - 6 - t * 24]), 2.2, fur));
-    part((layer) => {
-      layer.oval(12, FLOOR - 1.5, 3.4, 2.4, light);
-      layer.oval(21, FLOOR - 1.5, 3.4, 2.4, light);
-      flatten(layer);
-    });
-    cat.stamp(head(fur, pose, false), 2, FLOOR - 30);
+  const breath = pose === "asleep" && frame % 24 < 12 ? 1 : 0;
+  if (pose === "cross") {
+    const flick = Math.sin(frame * 1.1) * 1.5;
+    part((layer) => tail(layer, curve(28, (t) => [45 + Math.sin(t * 2.6) * 3 + flick * t, FLOOR - 10 - t * 21]), 3.4, fur));
   }
+  part((layer) =>
+    layer.oval(36, FLOOR - 7, 15.7, 11.7 + breath, furred(fur, 20, 23, 52, 42, (x, y) => {
+      if (fur.pattern === "stripes" && y < FLOOR - 8 + ((x >> 2) % 2) * 2 && (x + (y >> 2)) % 7 < 3) return fur.dark;
+      if (fur.pattern === "patches" && (x - 44) ** 2 + (y - 27) ** 2 < 60) return SOOT;
+      if (fur.pattern === "patches" && (x - 33) ** 2 + (y - 24) ** 2 < 20) return fur.dark;
+      return undefined;
+    }), PLUMP),
+  );
+  if (pose === "asleep") {
+    part((layer) => tail(layer, curve(34, (t) => [50 - t * 18, FLOOR - 3.5 + Math.sin(t * Math.PI) * 1.2]), 2.8, fur));
+    cat.stamp(drawHead(fur, pose, frame), 0, FLOOR - 31 - breath);
+    paws(14, 25);
+    return cat;
+  }
+  paws(14, 24, 45);
+  cat.stamp(drawHead(fur, pose, frame), 0, FLOOR - 33);
   return cat;
 }

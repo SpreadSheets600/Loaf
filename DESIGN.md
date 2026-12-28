@@ -22,6 +22,7 @@ Follows my global design guide. This file records only what is specific to this 
 - Day palette when idle or in a break, night palette in focus. The change is how someone notices the phase.
 - Tabs are drawers under the sill. Buttons have a side and sink when pressed.
 - The cat is asleep in focus, sits in a break and glares at a stray. The tree grows with the session.
+- The cat is a kitten: a head as wide as the body, large eyes set low and far apart, a small nose and mouth, pink cheeks.
 
 ## Exceptions to the global guide
 

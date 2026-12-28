@@ -61,10 +61,10 @@ export class Pixels {
     }
   }
 
-  oval(cx: number, cy: number, rx: number, ry: number, colour: Colour | ((x: number, y: number) => Colour)) {
+  oval(cx: number, cy: number, rx: number, ry: number, colour: Colour | ((x: number, y: number) => Colour), power = 2) {
     for (let y = Math.ceil(cy - ry); y <= cy + ry; y++) {
       for (let x = Math.ceil(cx - rx); x <= cx + rx; x++) {
-        if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 > 1) continue;
+        if (Math.abs((x - cx) / rx) ** power + Math.abs((y - cy) / ry) ** power > 1) continue;
         this.set(x, y, typeof colour === "function" ? colour(x, y) : colour);
       }
     }
