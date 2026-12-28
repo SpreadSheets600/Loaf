@@ -1,0 +1,18 @@
+{
+  "name": "loaf",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ui": "rm -rf dist && bun build ui/home.html ui/sill.html ui/cover.html --outdir dist --minify",
+    "check": "tsc --noEmit && bun test ui",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "@types/bun": "latest",
+    "typescript": "7.1.2"
+  }
+}
