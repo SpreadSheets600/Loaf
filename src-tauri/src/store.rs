@@ -132,12 +132,12 @@ pub struct Data {
     pub session: Option<Session>,
     pub days: BTreeMap<String, Day>,
     pub names: BTreeMap<String, String>,
+    pub place: Option<(i32, i32)>,
 }
 
 pub struct Store {
     path: PathBuf,
     pub data: Data,
-    pub is_new: bool,
 }
 
 impl Store {
@@ -148,7 +148,7 @@ impl Store {
         let text = match fs::read(&path) {
             Ok(text) => text,
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                return Ok(Self { path, data: Data::default(), is_new: true });
+                return Ok(Self { path, data: Data::default() });
             }
             Err(error) => return Err(error),
         };
@@ -163,7 +163,7 @@ impl Store {
         if is_stale(&path) {
             data.session = None;
         }
-        Ok(Self { path, data, is_new: false })
+        Ok(Self { path, data })
     }
 
     pub fn save(&self) -> io::Result<()> {
@@ -192,7 +192,6 @@ mod tests {
     fn a_session_and_its_days_survive_a_restart() {
         let path = place("restart");
         let mut store = Store::open(path.clone()).unwrap();
-        assert!(store.is_new);
         store.data.session = Some(Session::new("Maths".into(), 3_000_000, 600_000, 2));
         store.data.days.entry("2026-01-01".into()).or_default().focus_ms = 7;
         store.save().unwrap();

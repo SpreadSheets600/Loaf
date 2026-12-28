@@ -19,6 +19,7 @@ const { symbols: user32 } = dlopen("user32.dll", {
   FindWindowW: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.u64 },
   IsIconic: { args: [FFIType.u64], returns: FFIType.i32 },
   IsWindowVisible: { args: [FFIType.u64], returns: FFIType.i32 },
+  mouse_event: { args: [FFIType.u32, FFIType.i32, FFIType.i32, FFIType.u32, FFIType.u64], returns: FFIType.void },
   ShowWindow: { args: [FFIType.u64, FFIType.i32], returns: FFIType.i32 },
 });
 
@@ -137,6 +138,7 @@ async function kill() {
 }
 
 const file = join(data, "loaf.json");
+const place = () => sill.run<{ x: number; y: number }>(`window.__TAURI_INTERNALS__.invoke("plugin:window|outer_position", { label: "sill" })`);
 const session = async (page: Page) => (await page.ask<Snapshot>("state")).session;
 
 let sill = await meet();
@@ -211,9 +213,11 @@ expect("what is blocked cannot change meanwhile", locked.settings.blockedApps.in
 expect("strays are counted", locked.session!.strays >= 2 && locked.today.strays === locked.session!.strays);
 
 await Bun.sleep(16 * second);
+const placed = JSON.stringify(await place());
 const before = (await session(sill))!.leftMs;
 await kill();
 sill = await restart();
+expect("the widget is back in its place", JSON.stringify(await place()) === placed);
 const after = (await session(sill))!.leftMs;
 expect(`a killed session goes on where it was (${before} to ${after})`, after <= before + 16 * second && after > before - 30 * second);
 
@@ -237,6 +241,7 @@ const { today } = await (async () => {
   sill = await restart();
   return sill.ask<History>("history");
 })();
+user32.mouse_event(1, 5, 5, 0, 0);
 await until("a break follows the first round", async () => (await session(sill))?.phase === "break");
 user32.ShowWindow(notepad, 9);
 await Bun.sleep(2 * second);

@@ -15,10 +15,10 @@ use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, State, WebviewWindow, WindowEvent, generate_context,
     generate_handler,
 };
-use tauri_plugin_window_state::StateFlags;
 
 pub struct Loaf {
     pub store: Store,
+    pub place: Option<(i32, i32)>,
     pub covering: Option<String>,
     pub upset_until: Option<Instant>,
 }
@@ -168,47 +168,51 @@ fn quit(app: AppHandle, shared: Shared) {
     }
 }
 
-fn put_in_corner(sill: &WebviewWindow) -> tauri::Result<()> {
+fn settle(sill: &WebviewWindow, place: Option<(i32, i32)>) -> tauri::Result<()> {
+    let size = sill.outer_size()?;
+    let (width, height) = (size.width as i32, size.height as i32);
+    if let Some((x, y)) = place
+        && sill.monitor_from_point(f64::from(x + width / 2), f64::from(y + height / 2))?.is_some()
+    {
+        return sill.set_position(PhysicalPosition::new(x, y));
+    }
     let Some(monitor) = sill.primary_monitor()? else { return Ok(()) };
     let area = monitor.work_area();
-    let size = sill.outer_size()?;
     let gap = (16.0 * monitor.scale_factor()) as i32;
     sill.set_position(PhysicalPosition::new(
-        area.position.x + area.size.width as i32 - size.width as i32 - gap,
-        area.position.y + area.size.height as i32 - size.height as i32 - gap,
+        area.position.x + area.size.width as i32 - width - gap,
+        area.position.y + area.size.height as i32 - height - gap,
     ))
 }
 
 fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| open_home(app.clone())))
-        .plugin(
-            tauri_plugin_window_state::Builder::default()
-                .with_state_flags(StateFlags::POSITION)
-                .with_denylist(&["home", "cover"])
-                .build(),
-        )
         .invoke_handler(generate_handler![state, history, save, start, skip_break, give_up, open_home, quit])
-        .on_window_event(|window, event| {
-            let WindowEvent::CloseRequested { api, .. } = event else { return };
-            api.prevent_close();
-            match window.label() {
-                "home" => drop(window.hide()),
-                "sill" => quit(window.app_handle().clone(), window.state()),
-                _ => {}
+        .on_window_event(|window, event| match (event, window.label()) {
+            (WindowEvent::Moved(place), "sill") => {
+                let shared: Shared = window.state();
+                shared.lock().unwrap().store.data.place = Some((place.x, place.y));
             }
+            (WindowEvent::CloseRequested { api, .. }, label) => {
+                api.prevent_close();
+                match label {
+                    "home" => drop(window.hide()),
+                    "sill" => quit(window.app_handle().clone(), window.state()),
+                    _ => {}
+                }
+            }
+            _ => {}
         })
         .setup(|app| {
             let sill = app.get_webview_window("sill").ok_or("no widget")?;
             let cover = app.get_webview_window("cover").ok_or("no cover")?;
-            let (is_new, resumes) = {
+            let (place, resumes) = {
                 let shared: Shared = app.state();
                 let loaf = shared.lock().unwrap();
-                (loaf.store.is_new, loaf.store.data.session.is_some())
+                (loaf.place, loaf.store.data.session.is_some())
             };
-            if is_new {
-                put_in_corner(&sill)?;
-            }
+            settle(&sill, place)?;
             if !resumes {
                 open_home(app.handle().clone());
             }
@@ -221,7 +225,9 @@ fn main() {
         .expect("Loaf could not start");
     let folder = app.path().app_data_dir().expect("Windows has no folder for the data of apps");
     let store = Store::open(folder.join("loaf.json")).expect("Loaf could not read its data");
-    app.manage(Mutex::new(Loaf { store, covering: None, upset_until: None }));
+    // Windows moves the widget while it is made, so where it was is kept apart from where it is.
+    let place = store.data.place;
+    app.manage(Mutex::new(Loaf { store, place, covering: None, upset_until: None }));
     app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
             app.state::<Mutex<Loaf>>().lock().unwrap().save();
