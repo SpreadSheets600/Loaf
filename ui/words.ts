@@ -57,7 +57,14 @@ export function total(days: Day[], key: "apps" | "subjects"): [string, number][]
   return [...sums].filter(([, ms]) => ms >= MINUTE).sort((a, b) => b[1] - a[1]);
 }
 
+const KNOWN: Record<string, string> = {
+  "epicgameslauncher.exe": "Epic Games Launcher",
+  "steamwebhelper.exe": "Steam window",
+  "whatsapp.exe": "WhatsApp",
+  "whatsapp.root.exe": "WhatsApp, new version",
+};
+
 export function appName(exe: string, names: Record<string, string>): string {
   const plain = exe.replace(/\.exe$/, "");
-  return names[exe] ?? plain.charAt(0).toUpperCase() + plain.slice(1);
+  return names[exe] ?? KNOWN[exe] ?? plain.charAt(0).toUpperCase() + plain.slice(1);
 }
