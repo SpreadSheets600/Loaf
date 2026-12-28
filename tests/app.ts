@@ -80,7 +80,9 @@ class Page {
       socket.onopen = done;
       socket.onerror = fail;
     });
-    return new Page(socket);
+    const page = new Page(socket);
+    await until(`the page "${name}" has loaded`, () => page.run<boolean>(`document.readyState === "complete" && "__TAURI_INTERNALS__" in window`));
+    return page;
   }
 
   send(method: string, params: object = {}): Promise<any> {
