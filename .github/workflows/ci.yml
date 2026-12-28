@@ -19,35 +19,22 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - run: bun install --frozen-lockfile
-      - run: bun run check
-      - run: bun run ui
       - run: cargo fmt --check
-        working-directory: src-tauri
       - run: cargo clippy --locked --all-targets -- -D warnings
-        working-directory: src-tauri
       - run: cargo test --locked
-        working-directory: src-tauri
-      - run: bun run tauri build --no-bundle -- --locked
+      - run: cargo build --release --locked
       - uses: actions/upload-artifact@v7
         with:
           name: Loaf
-          path: src-tauri/target/release/Loaf.exe
+          path: target/release/Loaf.exe
           if-no-files-found: error
       - name: Use the app
-        run: |
-          $key = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
-          New-Item $key -Force | Out-Null
-          New-ItemProperty $key -Name Loaf.exe -Value "--remote-debugging-port=9333 --remote-allow-origins=*" | Out-Null
-          bun tests/app.ts
-        timeout-minutes: 8
+        run: cargo test --release --locked --test app -- --ignored --nocapture
+        timeout-minutes: 10
       - uses: actions/upload-artifact@v7
         if: always()
         with:

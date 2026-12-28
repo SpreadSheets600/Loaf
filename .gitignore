@@ -1,5 +1,6 @@
+target/
+seen
+# Left over from the web build.
 node_modules/
 dist/
-src-tauri/target/
-src-tauri/gen/
-seen
+src-tauri/
