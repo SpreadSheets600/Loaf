@@ -164,6 +164,8 @@ await sill.click("#go");
 await until("a session of 50 minutes starts", async () => (await session(sill))?.focusMs === 50 * 60 * second);
 await until("the room makes place", async () => !(await roomIsOpen()));
 
+// What opens within the first tick counts as open before the session, and is no stray.
+await Bun.sleep(second);
 Bun.spawn(["notepad.exe"]);
 const notepad = await until("Notepad opens", () => byClass("Notepad"));
 await until("Notepad is minimised", () => isMinimised(notepad));
