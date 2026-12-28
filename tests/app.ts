@@ -122,7 +122,7 @@ let loaf = launch();
 
 async function meet() {
   const sill = await Page.of("sill");
-  await until("the widget shows the time", () => sill.run<boolean>(`document.getElementById("time").textContent.length > 3`));
+  await until("the widget shows the time", () => sill.run<boolean>(`document.getElementById("time")?.textContent.length > 3`));
   return sill;
 }
 
